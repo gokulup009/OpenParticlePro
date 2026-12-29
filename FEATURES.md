@@ -8,10 +8,10 @@
 
 | ID | Feature | Target version | Status | Scope / notes |
 |---|---|---:|---|---|
-| F001 | LAMMPS dump | v0.1 | Not started | Text, binary and gzipped dumps; multiple frames; flexible columns; orthogonal/triclinic boxes. |
+| F001 | LAMMPS dump | v0.1 | Partial | Text, binary and gzipped dumps; multiple frames; flexible columns; orthogonal/triclinic boxes. |
 | F002 | LAMMPS data | v0.6 | Not started | Particles, bonds, angles, dihedrals, impropers, types and masses. |
 | F003 | LAMMPS dump local and ReaxFF bonds | v0.6 | Not started | Time-varying bond topology and per-bond values. |
-| F004 | XYZ / extended XYZ | v0.1 | Not started | Arbitrary supported columns, cell and boundary flags. |
+| F004 | XYZ / extended XYZ | v0.1 | Partial | Arbitrary supported columns, cell and boundary flags. |
 | F005 | Simulation formats | v0.6 | Not started | GSD, GRO/XTC/TRR, DCD, NetCDF, DL_POLY, IMD, CFG, GALAMOST, oxDNA, PARCAS, MercuryDPM. |
 | F006 | Ab initio and crystal formats | v0.6 | Not started | POSCAR, XDATCAR, CHGCAR, Quantum Espresso, FHI-aims, CASTEP, XSF, Cube, CIF, PDB/mmCIF. |
 | F007 | Mesh and grid formats | v0.6 | Not started | VTK legacy/VTP/VTI/VTM/PVD, OBJ, STL and ParaDiS dislocations. |
@@ -96,10 +96,10 @@
 | F086 | Add text labels | v0.7 | Not started | Label elements with property values. |
 | F087 | Render LAMMPS regions [Pro] | v0.7 | Not started | Display LAMMPS regions as meshes. |
 | F088 | Shrink-wrap box [Pro] | v0.7 | Not started | Fit simulation cell to particles. |
-| F089 | Particle display | v0.1 basic; v0.5 full | Not started | Spheres, ellipsoids, cubes, cylinders, spherocylinders and user meshes; per-type/per-particle size and transparency. |
-| F090 | Bonds, vectors, cell | v0.1 basic; v0.5 full | Not started | Bond cylinders, vector arrows and simulation box. |
+| F089 | Particle display | v0.1 basic; v0.5 full | Partial | Spheres, ellipsoids, cubes, cylinders, spherocylinders and user meshes; per-type/per-particle size and transparency. |
+| F090 | Bonds, vectors, cell | v0.1 basic; v0.5 full | Partial | Bond cylinders, vector arrows and simulation box. |
 | F091 | Other elements | v0.5 | Not started | Surface/triangle meshes, voxel grids, trajectory/dislocation lines and biomolecular cartoon view. |
-| F092 | Viewports | v0.1 basic; v0.5 full | Not started | Top/front/side, orthographic/perspective, four-view layout and adjust-camera dialog. |
+| F092 | Viewports | v0.1 basic; v0.5 full | Partial | Top/front/side, orthographic/perspective, four-view layout and adjust-camera dialog. |
 | F093 | Viewport layers | v0.1 basic; v0.5 full | Not started | Colour legend, text labels, axis tripod and data-plot overlay. |
 | F094 | Custom viewport layer [Pro] | v0.5 | Not started | Script-defined viewport overlays; requires trusted script execution design. |
 | F095 | Multiple pipelines [Pro] | v0.5 | Not started | Display and compare multiple datasets in one scene. |
@@ -147,3 +147,13 @@
 6. One-million-particle performance is a measured target, not a universal guarantee.
 
 **Status policy:** Update a row only after implementation and tests. A feature is **Done** only when its acceptance tests pass and its documentation exists. Use **Partial** when only a clearly described subset is verified.
+
+## v0.1 implementation update (branch `v0.1`)
+
+- **Partial:** F001 — LAMMPS text custom dumps, multi-frame, orthogonal and restricted-triclinic boxes, scaled/unscaled and unwrapped coordinate columns. Binary/gzip and general-triclinic `abc origin` variants are not implemented.
+- **Partial:** F004 — multi-frame standard XYZ and basic extended-XYZ `Lattice`/`Properties` subset. Not all extended-XYZ property types/encodings are supported.
+- **Partial:** F089 — sphere glyphs, type-level radius/colour/visibility controls and a per-particle `radius` property. Other glyph shapes/transparency and full display editor remain future work.
+- **Partial:** F090 — simulation-cell outline is displayed. Bonds and vector glyphs are not implemented.
+- **Partial:** F092 — one interactive 3D viewport with mouse navigation and numerical camera-position control. Multiple layouts and full camera dialog are not implemented.
+
+These statuses describe the current v0.1 branch implementation and must not be interpreted as complete feature parity.
