@@ -73,3 +73,26 @@ trajectory = IndexedTrajectory("run.dump", "lammps")
 print(trajectory.frame_count)
 frame_20 = trajectory.read_frame(20)  # zero-based; only this frame is parsed
 ```
+
+
+## Linux Wayland rendering note
+
+On Linux Wayland sessions, the desktop viewer registers VTK's OpenGL2
+rendering backend before creating the Qt render window. When Qt has not been
+explicitly configured, the viewer selects the XWayland `xcb` platform plugin
+as a compatibility workaround. An explicit `QT_QPA_PLATFORM` setting is
+respected. This workaround is limited to the GUI; headless readers and the
+modifier API are unaffected.
+
+The initial scene is rendered after the top-level Qt window is shown. If the
+viewport is still blank, run `QT_QPA_PLATFORM=xcb opp view ...` and report
+the terminal output together with the VTK and Qt versions. The GUI has one
+control panel; multiple visible panels may indicate multiple viewer processes.
+
+
+## Per-type particle display shapes
+
+The desktop viewer lets each particle type independently choose a display shape:
+Sphere, Cube, Cylinder or Ellipsoid. Shape selection is a visual setting only;
+it does not modify particle coordinates, physical model, or trajectory data.
+Each type retains its own colour, visibility and radius controls.
