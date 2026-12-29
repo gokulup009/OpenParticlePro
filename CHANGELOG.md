@@ -1,5 +1,17 @@
 # Changelog
 
+## Python application track [0.3.0] - 2026-12-29
+
+### Added
+- Ordered, non-destructive Python modifier pipeline.
+- Type selection, selection inversion/clearing, plane and slab selection/deletion, delete-selected, hide-selected, periodic wrapping and scalar property normalization for colouring.
+- Tests for pipeline order, source immutability, particle-array filtering, slab selection and triclinic periodic wrapping.
+
+### Limitations
+- No interactive GUI pipeline editor, expression/manual selection, selection growth, transforms, property editing/computation, replication, trajectory unwrapping, user scripts or rendered colour-map UI.
+- Evaluation is synchronous and uncached; slice uses Cartesian plane distances without periodic minimum-image treatment.
+- GUI integration and rendering of ColorValue are not implemented.
+
 ## Python application track [0.2.0] - 2026-12-29
 
 ### Added
