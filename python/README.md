@@ -96,3 +96,24 @@ The desktop viewer lets each particle type independently choose a display shape:
 Sphere, Cube, Cylinder or Ellipsoid. Shape selection is a visual setting only;
 it does not modify particle coordinates, physical model, or trajectory data.
 Each type retains its own colour, visibility and radius controls.
+
+
+## LAMMPS bond visualization
+
+The desktop viewer can display bonds from a separate LAMMPS data file while
+animating a LAMMPS text dump. The data file must contain `Atoms` and `Bonds`
+sections. Add an atom-style comment to the Atoms section (for example,
+`Atoms # atomic`, `Atoms # molecular` or `Atoms # full`) so the reader can
+identify the atom-type column.
+
+```bash
+opp view trajectory.dump --format lammps --topology system.data
+```
+
+Use the **Show bonds** control, select an atom type (default 3), and choose
+whether both bond endpoints or at least one endpoint must have that atom type.
+Bond endpoints are matched to each trajectory frame by atom ID, so atom row
+ordering does not need to be identical. Bonds whose atom IDs are absent from a
+frame are skipped. This initial implementation draws straight line segments;
+periodic-image bond reconstruction and cylindrical bond rendering are not yet
+included.
