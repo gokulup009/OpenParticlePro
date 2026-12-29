@@ -2,6 +2,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 from openparticlepro.io import LammpsDumpReader, XYZReader, IndexedTrajectory
+from openparticlepro.io.lammps_data import LammpsDataTopologyReader
 
 def main(argv=None):
     parser=argparse.ArgumentParser(prog="opp",description="OpenParticlePro trajectory tools")
@@ -9,7 +10,7 @@ def main(argv=None):
     inspect=sub.add_parser("inspect",help="inspect a trajectory")
     inspect.add_argument("file",type=Path); inspect.add_argument("--format",choices=("lammps","xyz"),required=True)
     view=sub.add_parser("view",help="open the desktop particle viewer")
-    view.add_argument("file",type=Path); view.add_argument("--format",choices=("lammps","xyz"),required=True)
+    view.add_argument("file",type=Path); view.add_argument("--format",choices=("lammps","xyz"),required=True); view.add_argument("--topology",type=Path,help="LAMMPS data file containing Atoms and Bonds sections")
     args=parser.parse_args(argv)
     reader=LammpsDumpReader(args.file) if args.format=="lammps" else XYZReader(args.file)
     if args.command=="inspect":
@@ -21,6 +22,7 @@ def main(argv=None):
         return 0
     from openparticlepro.gui.app import run_viewer
     trajectory=IndexedTrajectory(args.file,args.format)
-    return run_viewer(trajectory,str(args.file))
+    topology=LammpsDataTopologyReader(args.topology).read() if args.topology else None
+    return run_viewer(trajectory,str(args.file),topology)
 
 if __name__=="__main__": raise SystemExit(main())
