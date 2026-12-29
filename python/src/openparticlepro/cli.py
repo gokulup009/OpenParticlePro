@@ -1,0 +1,25 @@
+from __future__ import annotations
+import argparse
+from pathlib import Path
+from openparticlepro.io import LammpsDumpReader, XYZReader
+
+def main(argv=None):
+    parser=argparse.ArgumentParser(prog="opp",description="OpenParticlePro trajectory tools")
+    sub=parser.add_subparsers(dest="command",required=True)
+    inspect=sub.add_parser("inspect",help="inspect a trajectory")
+    inspect.add_argument("file",type=Path); inspect.add_argument("--format",choices=("lammps","xyz"),required=True)
+    view=sub.add_parser("view",help="open the desktop particle viewer")
+    view.add_argument("file",type=Path); view.add_argument("--format",choices=("lammps","xyz"),required=True)
+    args=parser.parse_args(argv)
+    reader=LammpsDumpReader(args.file) if args.format=="lammps" else XYZReader(args.file)
+    if args.command=="inspect":
+        frames=reader.read_all()
+        print(f"File: {args.file}\nFrames: {len(frames)}")
+        for i,f in enumerate(frames):
+            print(f"Frame {i}: particles={f.particle_count}, timestep={f.timestep}, properties={','.join(f.properties) or '(none)'}")
+            if f.cell is not None: print(f"  origin={f.cell.origin.tolist()}\n  cell_vectors={f.cell.matrix.tolist()}\n  periodic={f.cell.periodic}")
+        return 0
+    from openparticlepro.gui.app import run_viewer
+    return run_viewer(reader.read_all(),str(args.file))
+
+if __name__=="__main__": raise SystemExit(main())

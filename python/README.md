@@ -1,0 +1,45 @@
+# OpenParticlePro Python application — v0.1
+
+This is the new Python 3.11 application track. The existing C++ prototype at the repository root is retained unchanged.
+
+## v0.1 scope
+
+- Multi-frame LAMMPS text dump reader (orthogonal and restricted-triclinic cells).
+- Multi-frame XYZ reader, including a useful subset of extended XYZ metadata.
+- Particle IDs/types, coordinates, cell geometry, periodic flags and numeric per-particle columns.
+- Optional PySide6 + VTK desktop viewport with sphere glyphs, type colours, type radii, simulation box, mouse camera controls and numerical camera positioning.
+- Headless command-line inspection.
+
+Binary LAMMPS dumps, gzip streaming, arbitrary extxyz schema variants, non-spherical glyphs, modifier pipeline and trajectory timeline are not part of this v0.1 implementation.
+
+## Install on Linux without root
+
+```bash
+cd python
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e '.[gui,test]'
+```
+
+For headless parsing and inspection only:
+
+```bash
+python -m pip install -e '.[test]'
+```
+
+## Run
+
+```bash
+opp inspect path/to/trajectory.dump --format lammps
+opp inspect path/to/trajectory.xyz --format xyz
+opp view path/to/trajectory.dump --format lammps
+```
+
+The viewer requires the `gui` extra. Parser and CLI tests do not require Qt or VTK.
+
+## Supported coordinate columns
+
+LAMMPS: `x y z`, `xs ys zs`, `xu yu zu`, or `xsu ysu zsu`; `id` and `type` are retained when present. Other numeric atom columns are exposed as particle properties. Restricted-triclinic `xy xz yz` bounds are supported. General-triclinic `abc origin` dump headers and binary dumps are not supported in this release.
+
+XYZ: standard multi-frame XYZ with element/species in column 1 and Cartesian coordinates in columns 2–4. Extended XYZ supports `Lattice`, `Properties` (basic scalar/vector columns) and `pbc` header attributes. Quoted metadata is supported; exotic property encodings may be rejected with a clear parse error.

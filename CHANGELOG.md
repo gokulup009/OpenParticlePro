@@ -1,5 +1,19 @@
 # Changelog
 
+## Python application track [0.1.0] - 2026-12-29
+
+### Added
+- Python 3.11+ package layout with NumPy-based particle frame and simulation-cell model.
+- Multi-frame LAMMPS text custom dump reader for orthogonal and restricted-triclinic cells.
+- Multi-frame XYZ reader and a basic extended-XYZ metadata subset.
+- Headless `opp inspect` CLI and optional PySide6/VTK viewport with sphere glyphs, type colour/radius/visibility controls, simulation box and numerical camera position.
+- HTML documentation home, installation guide and v0.1 user guide.
+
+### Validation and limitations
+- Core test suite: 7 tests passed in Python 3.13.5. Python 3.11 was not available in the test environment.
+- GUI runtime was not tested because PySide6 was not installed in the test environment.
+- Binary/gzipped LAMMPS, general-triclinic dump headers, complete extended-XYZ variants, non-sphere glyphs, bonds/vectors, timeline and modifiers remain unimplemented.
+
 ## [0.2.1] - 2026-12-29
 
 ### Fixed
