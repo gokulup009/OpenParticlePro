@@ -2,18 +2,15 @@
 
 Independent C++ scientific visualization software for particle-based simulations.
 
-**Status:** early development. This repository is a versioned foundation, not an OVITO Pro equivalent yet. The long-term target is a full scientific workflow with trajectory I/O, a non-destructive pipeline, analysis modifiers, interactive rendering, scripting, and scalable processing.
+**Current version: 0.2.0 — early development.** The project is not yet equivalent to OVITO Pro. Our goal is to build a comparable independent workflow through tested, incremental releases.
 
-## Version 0.1.0 baseline
+## v0.2.0: indexed LAMMPS trajectories
+- Builds a lightweight index of frame byte offsets.
+- Reads a selected frame on demand; does not retain the full trajectory in memory.
+- CLI supports selecting a LAMMPS frame by zero-based index.
+- Adds a multi-frame random-access regression test.
 
-- C++20 and CMake project.
-- Structure-of-arrays particle frame.
-- Orthogonal/triclinic simulation-cell coordinate transforms.
-- First-frame XYZ reader.
-- First-frame LAMMPS dump reader for common ITEM atom tables.
-- Command-line frame inspector and dependency-free unit tests.
-
-Not implemented yet: Qt desktop GUI, OpenGL viewport, background trajectory engine, advanced analysis modifiers, GPU acceleration, Python API, or OVITO Pro parity.
+The index is currently built synchronously. Background indexing, cancellation, progress reporting, streaming XYZ and full LAMMPS format coverage remain future work.
 
 ## Build
 
@@ -25,11 +22,16 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-## Inspect a file
+## Inspect trajectories
 
 ```bash
-./build/opp-inspect xyz frame.xyz
 ./build/opp-inspect lammps dump.lammpstrj
+./build/opp-inspect lammps dump.lammpstrj 12
+./build/opp-inspect xyz frame.xyz
 ```
 
-The current CLI reads the first frame only. See VERSION, CHANGELOG.md and docs/ROADMAP.md. Every meaningful update will advance the version, update the changelog and roadmap, and include tests.
+Frame indices are zero-based. The XYZ reader currently reads only its first frame.
+
+## Roadmap
+
+See [docs/ROADMAP.md](docs/ROADMAP.md) for the capability targets and [CHANGELOG.md](CHANGELOG.md) for version history.
