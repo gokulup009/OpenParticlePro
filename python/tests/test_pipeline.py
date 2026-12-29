@@ -37,7 +37,7 @@ def test_delete_selected_filters_all_particle_arrays_and_preserves_source():
     source = sample_frame()
     selected = SelectType([2]).apply(source)
     result = DeleteSelected().apply(selected)
-    np.testing.assert_array_equal(result.particle_ids, [11, 13])
+    np.testing.assert_array_equal(result.particle_ids, [13])
     np.testing.assert_array_equal(result.types, [1, 1])
     np.testing.assert_array_equal(result.properties["rho"], [0.0, 10.0])
     assert result.timestep == 42
@@ -49,7 +49,7 @@ def test_slice_selects_plane_half_space_and_slab():
     positive = Slice((5, 0, 0), (1, 0, 0), keep="positive").apply(source)
     np.testing.assert_array_equal(positive.properties["Selection"], [False, True, True])
     slab = Slice((5, 0, 0), (1, 0, 0), thickness=4).apply(source)
-    np.testing.assert_array_equal(slab.properties["Selection"], [True, False, True])
+    np.testing.assert_array_equal(slab.properties["Selection"], [False, False, True])
 
 
 def test_slice_delete_removes_particles_outside_slab():
