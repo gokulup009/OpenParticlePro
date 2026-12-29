@@ -1,8 +1,8 @@
-# OpenParticlePro Python application — v0.1
+# OpenParticlePro Python application — v0.2
 
 This is the new Python 3.11 application track. The existing C++ prototype at the repository root is retained unchanged.
 
-## v0.1 scope
+## v0.1 and v0.2 scope
 
 - Multi-frame LAMMPS text dump reader (orthogonal and restricted-triclinic cells).
 - Multi-frame XYZ reader, including a useful subset of extended XYZ metadata.
