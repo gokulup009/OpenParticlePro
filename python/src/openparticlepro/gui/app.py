@@ -1,7 +1,7 @@
 from __future__ import annotations
 import sys
 import numpy as np
-from PySide6 import QtGui, QtWidgets
+from PySide6 import QtGui, QtWidgets, QtCore
 from vtkmodules.vtkCommonCore import vtkPoints, vtkUnsignedCharArray, vtkFloatArray
 from vtkmodules.vtkCommonDataModel import vtkPolyData
 from vtkmodules.vtkFiltersSources import vtkSphereSource
@@ -14,9 +14,9 @@ PALETTE=[(70,150,255),(240,85,85),(90,205,130),(230,185,70),(180,115,230),(70,20
 
 class ViewerWindow(QtWidgets.QMainWindow):
     """v0.1 viewer: sphere glyphs, per-type display controls and numerical camera."""
-    def __init__(self, frames, filename):
-        super().__init__(); self.frames=frames; self.frame_index=0; self.filename=filename
-        first=frames[0]
+    def __init__(self, trajectory, filename):
+        super().__init__(); self.trajectory=trajectory; self.frame_index=0; self.current_frame=trajectory.read_frame(0); self.filename=filename
+        first=self.current_frame
         types=first.types if first.types is not None else np.ones(first.particle_count,dtype=int)
         self.type_settings={int(t):{"color":PALETTE[i%len(PALETTE)],"radius":0.5,"visible":True} for i,t in enumerate(sorted(np.unique(types).tolist()))}
         self.setWindowTitle(f"OpenParticlePro 0.1 — {filename}"); self.resize(1280,820)
@@ -26,7 +26,10 @@ class ViewerWindow(QtWidgets.QMainWindow):
         self.renderer=vtkRenderer(); self.renderer.SetBackground(0.075,0.085,0.11)
         self.vtk_widget.GetRenderWindow().AddRenderer(self.renderer)
         self.interactor=self.vtk_widget.GetRenderWindow().GetInteractor()
-        side.addWidget(QtWidgets.QLabel("Trajectory frame")); self.frame_spin=QtWidgets.QSpinBox(); self.frame_spin.setRange(0,len(frames)-1); self.frame_spin.valueChanged.connect(self._change_frame); side.addWidget(self.frame_spin)
+        side.addWidget(QtWidgets.QLabel("Trajectory frame")); self.frame_spin=QtWidgets.QSpinBox(); self.frame_spin.setRange(0,trajectory.frame_count-1); self.frame_spin.valueChanged.connect(self._change_frame); side.addWidget(self.frame_spin)
+        playback=QtWidgets.QHBoxLayout(); self.play_button=QtWidgets.QPushButton('Play'); self.play_button.clicked.connect(self._toggle_play); playback.addWidget(self.play_button); self.pause_button=QtWidgets.QPushButton('Pause'); self.pause_button.clicked.connect(self._pause); playback.addWidget(self.pause_button); side.addLayout(playback)
+        self.play_timer=QtCore.QTimer(self); self.play_timer.setInterval(100); self.play_timer.timeout.connect(self._advance_frame)
+        self.frame_status=QtWidgets.QLabel(f'Frame 1 / {trajectory.frame_count}'); side.addWidget(self.frame_status)
         self.type_group=QtWidgets.QGroupBox("Particle types — display settings"); self.type_layout=QtWidgets.QVBoxLayout(self.type_group); side.addWidget(self.type_group)
         self._build_type_controls()
         side.addWidget(QtWidgets.QLabel("Camera position (X, Y, Z)")); self.camera_spins=[]
@@ -61,7 +64,7 @@ class ViewerWindow(QtWidgets.QMainWindow):
 
     def _build_scene(self,reset_camera=False):
         camera=self.renderer.GetActiveCamera(); old_position=camera.GetPosition(); old_focal=camera.GetFocalPoint(); old_up=camera.GetViewUp()
-        self.renderer.RemoveAllViewProps(); frame=self.frames[self.frame_index]
+        self.renderer.RemoveAllViewProps(); frame=self.current_frame
         types=frame.types if frame.types is not None else np.ones(frame.particle_count,dtype=int)
         for typ in np.unique(types):
             self.type_settings.setdefault(int(typ),{"color":PALETTE[len(self.type_settings)%len(PALETTE)],"radius":0.5,"visible":True})
@@ -94,10 +97,24 @@ class ViewerWindow(QtWidgets.QMainWindow):
         self.vtk_widget.GetRenderWindow().Render()
 
     def _change_frame(self,value):
-        self.frame_index=value; frame=self.frames[value]
+        self.frame_index=value; self.current_frame=self.trajectory.read_frame(value); frame=self.current_frame
+        self.frame_status.setText(f'Frame {value+1} / {self.trajectory.frame_count}')
         types=frame.types if frame.types is not None else np.ones(frame.particle_count,dtype=int)
         for typ in np.unique(types): self.type_settings.setdefault(int(typ),{"color":PALETTE[len(self.type_settings)%len(PALETTE)],"radius":0.5,"visible":True})
         self._build_type_controls(); self._build_scene()
+
+    def _toggle_play(self):
+        if self.frame_index >= self.trajectory.frame_count-1: self.frame_spin.setValue(0)
+        self.play_timer.start(); self.play_button.setEnabled(False)
+
+    def _pause(self):
+        self.play_timer.stop(); self.play_button.setEnabled(True)
+
+    def _advance_frame(self):
+        next_index=self.frame_index+1
+        if next_index >= self.trajectory.frame_count:
+            self._pause(); return
+        self.frame_spin.setValue(next_index)
 
     def _apply_camera(self):
         camera=self.renderer.GetActiveCamera(); p=[s.value() for s in self.camera_spins]
@@ -109,6 +126,6 @@ class ViewerWindow(QtWidgets.QMainWindow):
     def _reset_camera(self):
         self.renderer.ResetCamera(); self._sync_camera_controls(); self.vtk_widget.GetRenderWindow().Render()
 
-def run_viewer(frames, filename):
+def run_viewer(trajectory, filename):
     app=QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
-    window=ViewerWindow(frames,filename); window.show(); return app.exec()
+    window=ViewerWindow(trajectory,filename); window.show(); return app.exec()

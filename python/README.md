@@ -1,8 +1,8 @@
-# OpenParticlePro Python application — v0.1
+# OpenParticlePro Python application — v0.2
 
 This is the new Python 3.11 application track. The existing C++ prototype at the repository root is retained unchanged.
 
-## v0.1 scope
+## v0.1 and v0.2 scope
 
 - Multi-frame LAMMPS text dump reader (orthogonal and restricted-triclinic cells).
 - Multi-frame XYZ reader, including a useful subset of extended XYZ metadata.
@@ -10,7 +10,7 @@ This is the new Python 3.11 application track. The existing C++ prototype at the
 - Optional PySide6 + VTK desktop viewport with sphere glyphs, type colours, type radii, simulation box, mouse camera controls and numerical camera positioning.
 - Headless command-line inspection.
 
-Binary LAMMPS dumps, gzip streaming, arbitrary extxyz schema variants, non-spherical glyphs, modifier pipeline and trajectory timeline are not part of this v0.1 implementation.
+Binary LAMMPS dumps, gzip streaming, arbitrary extxyz schema variants, non-spherical glyphs and the modifier pipeline are not part of this release. v0.2 adds indexed on-demand frame access and basic playback for multi-frame files.
 
 ## Install on Linux without root
 
@@ -34,6 +34,7 @@ python -m pip install -e '.[test]'
 opp inspect path/to/trajectory.dump --format lammps
 opp inspect path/to/trajectory.xyz --format xyz
 opp view path/to/trajectory.dump --format lammps
+opp view path/to/trajectory.xyz --format xyz
 ```
 
 The viewer requires the `gui` extra. Parser and CLI tests do not require Qt or VTK.
@@ -43,3 +44,16 @@ The viewer requires the `gui` extra. Parser and CLI tests do not require Qt or V
 LAMMPS: `x y z`, `xs ys zs`, `xu yu zu`, or `xsu ysu zsu`; `id` and `type` are retained when present. Other numeric atom columns are exposed as particle properties. Restricted-triclinic `xy xz yz` bounds are supported. General-triclinic `abc origin` dump headers and binary dumps are not supported in this release.
 
 XYZ: standard multi-frame XYZ with element/species in column 1 and Cartesian coordinates in columns 2–4. Extended XYZ supports `Lattice`, `Properties` (basic scalar/vector columns) and `pbc` header attributes. Quoted metadata is supported; exotic property encodings may be rejected with a clear parse error.
+
+## v0.2: indexed trajectories and playback
+
+The viewer builds a compact index of frame offsets, then parses only the requested frame. This avoids retaining every particle array in memory. The frame control supports direct navigation; Play advances at 10 frames/s and Pause stops playback. Playback stops at the final frame. Index creation is currently synchronous and the offset table grows with the number of frames; there is no background indexing, cancellation or progress display yet.
+
+The `IndexedTrajectory` API is also available without the GUI:
+
+```python
+from openparticlepro.io import IndexedTrajectory
+trajectory = IndexedTrajectory("run.dump", "lammps")
+print(trajectory.frame_count)
+frame_20 = trajectory.read_frame(20)  # zero-based; only this frame is parsed
+```

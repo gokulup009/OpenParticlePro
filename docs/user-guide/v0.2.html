@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>v0.2 User Guide · OpenParticlePro</title><style>body{max-width:850px;margin:3rem auto;padding:0 1rem;font:16px/1.7 system-ui;background:#101722;color:#e8eef6}a{color:#73b7ff}code,pre{background:#1b2939;border-radius:5px;padding:.2rem .4rem}pre{padding:1rem;overflow:auto}aside{border-left:3px solid #73b7ff;padding:.7rem 1rem;background:#182332}</style></head>
+<body><p><a href="../index.html">← Documentation home</a></p><h1>v0.2: trajectory navigation and playback</h1>
+<h2>Open a trajectory</h2><pre><code>opp view production.dump --format lammps
+opp view trajectory.xyz --format xyz</code></pre>
+<p>The viewer builds a frame-offset index and reads the selected frame on demand. The particle arrays for the entire trajectory are not retained in memory.</p>
+<h2>Navigate and play</h2><ul><li>Use the frame number control to jump directly to a zero-based frame index.</li><li>Select Play to advance through frames at 10 frames per second.</li><li>Select Pause to stop playback.</li><li>Playback stops at the final frame; it does not wrap automatically.</li></ul>
+<h2>Headless indexed API</h2><pre><code>from openparticlepro.io import IndexedTrajectory
+
+trajectory = IndexedTrajectory("production.dump", "lammps")
+print("frames:", trajectory.frame_count)
+frame = trajectory.read_frame(250)  # zero-based random access</code></pre>
+<h2>Memory and performance notes</h2><p>The index stores one text-stream offset per frame. This is much smaller than storing every particle frame, but its memory use still increases with frame count. A requested frame is parsed into memory when accessed. The current index build is synchronous; progress reporting, cancellation, disk-backed indices, and a bounded cache are not yet implemented.</p>
+<aside>v0.2 does not yet detect numbered-file sequences, infer file formats automatically, or provide a playback speed selector or loop mode. Binary and compressed LAMMPS dumps remain unsupported.</aside>
+</body></html>

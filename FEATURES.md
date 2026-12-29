@@ -15,7 +15,7 @@
 | F005 | Simulation formats | v0.6 | Not started | GSD, GRO/XTC/TRR, DCD, NetCDF, DL_POLY, IMD, CFG, GALAMOST, oxDNA, PARCAS, MercuryDPM. |
 | F006 | Ab initio and crystal formats | v0.6 | Not started | POSCAR, XDATCAR, CHGCAR, Quantum Espresso, FHI-aims, CASTEP, XSF, Cube, CIF, PDB/mmCIF. |
 | F007 | Mesh and grid formats | v0.6 | Not started | VTK legacy/VTP/VTI/VTM/PVD, OBJ, STL and ParaDiS dislocations. |
-| F008 | Frame sequences | v0.2 | Not started | Detect numbered files as a trajectory; lazy frames; format detection. |
+| F008 | Frame sequences | v0.2 | Partial | Indexed random access and lazy frame parsing for multi-frame LAMMPS text and XYZ files. Numbered-file sequence detection and automatic format detection are not implemented. |
 | F009 | Custom file reader [Pro] | v0.6 | Not started | Register user-defined Python readers; define safe extension boundary. |
 | F010 | Remote access [Pro] | v0.6 | Not started | SSH/SFTP through system OpenSSH, including two-factor login; never store passwords. |
 | F011 | Particles and properties | v0.2 | Not started | Arbitrary scalar/vector particle properties; types with names, colours and radii. |
@@ -157,3 +157,11 @@
 - **Partial:** F092 — one interactive 3D viewport with mouse navigation and numerical camera-position control. Multiple layouts and full camera dialog are not implemented.
 
 These statuses describe the current v0.1 branch implementation and must not be interpreted as complete feature parity.
+
+
+## v0.2 implementation update (branch `v0.2`)
+
+- **Partial:** F008 — a compact in-memory frame-offset index and on-demand frame parsing for multi-frame LAMMPS text and XYZ files; the viewport reads one selected frame at a time and supports play/pause. Numbered-file sequence discovery and automatic format detection remain unimplemented.
+- **Partial:** Cross-cutting lazy loading — particle arrays are not retained for every frame by the indexed viewer source. Index construction is synchronous; the offset table is proportional to frame count, and no background indexing, cancellation, progress reporting or bounded frame cache is implemented.
+
+The viewer playback interval is currently fixed at 100 ms (10 frames/s). Playback stops at the final frame; it does not loop. These are deliberate v0.2 limits, not claims of full animation support.

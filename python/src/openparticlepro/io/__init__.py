@@ -1,3 +1,4 @@
 from .lammps_dump import LammpsDumpReader
 from .xyz import XYZReader
-__all__ = ["LammpsDumpReader", "XYZReader"]
+from .trajectory import IndexedTrajectory
+__all__ = ["LammpsDumpReader", "XYZReader", "IndexedTrajectory"]

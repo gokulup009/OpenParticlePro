@@ -1,1 +1,1 @@
-"""PySide6 desktop interface (optional dependencies)."
+"""PySide6 desktop interface (optional dependencies)."""

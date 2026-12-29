@@ -1,1 +1,1 @@
-"""VTK rendering adapters (optional GUI dependency)."
+"""VTK rendering adapters (optional GUI dependency)."""
