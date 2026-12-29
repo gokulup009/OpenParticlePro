@@ -1,0 +1,114 @@
+from __future__ import annotations
+import sys
+import numpy as np
+from PySide6 import QtGui, QtWidgets
+from vtkmodules.vtkCommonCore import vtkPoints, vtkUnsignedCharArray, vtkFloatArray
+from vtkmodules.vtkCommonDataModel import vtkPolyData
+from vtkmodules.vtkFiltersSources import vtkSphereSource
+from vtkmodules.vtkRenderingCore import vtkActor, vtkRenderer, vtkGlyph3DMapper
+from vtkmodules.vtkRenderingAnnotation import vtkCubeAxesActor
+from vtkmodules.qt.QVTKRenderWindowInteractor import QVTKRenderWindowInteractor
+from vtkmodules.util.numpy_support import numpy_to_vtk
+
+PALETTE=[(70,150,255),(240,85,85),(90,205,130),(230,185,70),(180,115,230),(70,200,200)]
+
+class ViewerWindow(QtWidgets.QMainWindow):
+    """v0.1 viewer: sphere glyphs, per-type display controls and numerical camera."""
+    def __init__(self, frames, filename):
+        super().__init__(); self.frames=frames; self.frame_index=0; self.filename=filename
+        first=frames[0]
+        types=first.types if first.types is not None else np.ones(first.particle_count,dtype=int)
+        self.type_settings={int(t):{"color":PALETTE[i%len(PALETTE)],"radius":0.5,"visible":True} for i,t in enumerate(sorted(np.unique(types).tolist()))}
+        self.setWindowTitle(f"OpenParticlePro 0.1 — {filename}"); self.resize(1280,820)
+        central=QtWidgets.QWidget(); self.setCentralWidget(central); layout=QtWidgets.QHBoxLayout(central)
+        self.vtk_widget=QVTKRenderWindowInteractor(central); layout.addWidget(self.vtk_widget,1)
+        panel=QtWidgets.QWidget(); panel.setMinimumWidth(285); side=QtWidgets.QVBoxLayout(panel); layout.addWidget(panel)
+        self.renderer=vtkRenderer(); self.renderer.SetBackground(0.075,0.085,0.11)
+        self.vtk_widget.GetRenderWindow().AddRenderer(self.renderer)
+        self.interactor=self.vtk_widget.GetRenderWindow().GetInteractor()
+        side.addWidget(QtWidgets.QLabel("Trajectory frame")); self.frame_spin=QtWidgets.QSpinBox(); self.frame_spin.setRange(0,len(frames)-1); self.frame_spin.valueChanged.connect(self._change_frame); side.addWidget(self.frame_spin)
+        self.type_group=QtWidgets.QGroupBox("Particle types — display settings"); self.type_layout=QtWidgets.QVBoxLayout(self.type_group); side.addWidget(self.type_group)
+        self._build_type_controls()
+        side.addWidget(QtWidgets.QLabel("Camera position (X, Y, Z)")); self.camera_spins=[]
+        for axis in "XYZ":
+            row=QtWidgets.QHBoxLayout(); row.addWidget(QtWidgets.QLabel(axis)); spin=QtWidgets.QDoubleSpinBox(); spin.setRange(-1e12,1e12); spin.setDecimals(5); spin.setSingleStep(1.0); row.addWidget(spin); side.addLayout(row); self.camera_spins.append(spin)
+        button=QtWidgets.QPushButton("Apply camera position"); button.clicked.connect(self._apply_camera); side.addWidget(button)
+        reset=QtWidgets.QPushButton("Reset camera"); reset.clicked.connect(self._reset_camera); side.addWidget(reset)
+        side.addWidget(QtWidgets.QLabel("Mouse: left-drag rotate · wheel zoom · middle/right-drag pan")); side.addStretch(1)
+        self._build_scene(reset_camera=True); self.interactor.Initialize(); self._sync_camera_controls()
+
+    def _build_type_controls(self):
+        while self.type_layout.count():
+            item=self.type_layout.takeAt(0)
+            if item.widget(): item.widget().deleteLater()
+        for typ,settings in sorted(self.type_settings.items()):
+            group=QtWidgets.QGroupBox(f"Type {typ}"); row=QtWidgets.QHBoxLayout(group)
+            color=QtWidgets.QPushButton("Colour"); color.setStyleSheet(f"background-color: rgb{tuple(settings['color'])};"); color.clicked.connect(lambda checked=False,t=typ:self._choose_color(t)); row.addWidget(color)
+            radius=QtWidgets.QDoubleSpinBox(); radius.setRange(0.001,1e6); radius.setDecimals(4); radius.setValue(settings['radius']); radius.setPrefix("R "); radius.valueChanged.connect(lambda value,t=typ:self._set_radius(t,value)); row.addWidget(radius)
+            visible=QtWidgets.QCheckBox("Show"); visible.setChecked(settings['visible']); visible.toggled.connect(lambda value,t=typ:self._set_visible(t,value)); row.addWidget(visible)
+            self.type_layout.addWidget(group)
+
+    def _choose_color(self,typ):
+        current=self.type_settings[typ]['color']; color=QtWidgets.QColorDialog.getColor(QtGui.QColor(*current),self,f"Colour for type {typ}")
+        if color.isValid():
+            self.type_settings[typ]['color']=(color.red(),color.green(),color.blue()); self._build_type_controls(); self._build_scene()
+
+    def _set_radius(self,typ,value):
+        self.type_settings[typ]['radius']=float(value); self._build_scene()
+
+    def _set_visible(self,typ,value):
+        self.type_settings[typ]['visible']=bool(value); self._build_scene()
+
+    def _build_scene(self,reset_camera=False):
+        camera=self.renderer.GetActiveCamera(); old_position=camera.GetPosition(); old_focal=camera.GetFocalPoint(); old_up=camera.GetViewUp()
+        self.renderer.RemoveAllViewProps(); frame=self.frames[self.frame_index]
+        types=frame.types if frame.types is not None else np.ones(frame.particle_count,dtype=int)
+        for typ in np.unique(types):
+            self.type_settings.setdefault(int(typ),{"color":PALETTE[len(self.type_settings)%len(PALETTE)],"radius":0.5,"visible":True})
+        keep=np.asarray([self.type_settings[int(t)]["visible"] for t in types],dtype=bool)
+        positions=frame.positions[keep]; shown_types=types[keep]
+        points=vtkPoints(); points.SetData(numpy_to_vtk(np.ascontiguousarray(positions),deep=True)); poly=vtkPolyData(); poly.SetPoints(points)
+        if "radius" in frame.properties:
+            radii=np.asarray(frame.properties["radius"],dtype=float)[keep]
+        else:
+            radii=np.asarray([self.type_settings[int(t)]["radius"] for t in shown_types],dtype=np.float32)
+        if np.any(~np.isfinite(radii)) or np.any(radii<=0): raise ValueError("Particle radii must be finite and positive")
+        radius_array=vtkFloatArray(); radius_array.SetName("particle_radius"); radius_array.SetNumberOfValues(len(radii))
+        for i,value in enumerate(radii): radius_array.SetValue(i,float(value))
+        poly.GetPointData().AddArray(radius_array)
+        colors=np.asarray([self.type_settings[int(t)]["color"] for t in shown_types],dtype=np.uint8).reshape((-1,3))
+        color_array=vtkUnsignedCharArray(); color_array.SetName("particle_rgb"); color_array.SetNumberOfComponents(3); color_array.SetNumberOfTuples(len(colors))
+        for i,c in enumerate(colors): color_array.SetTypedTuple(i,c.tolist())
+        poly.GetPointData().SetScalars(color_array)
+        sphere=vtkSphereSource(); sphere.SetRadius(1.0); sphere.SetThetaResolution(20); sphere.SetPhiResolution(16)
+        glyph=vtkGlyph3DMapper(); glyph.SetInputData(poly); glyph.SetSourceConnection(sphere.GetOutputPort()); glyph.SetScaleArray("particle_radius"); glyph.SetScaleModeToScaleByMagnitude(); glyph.SetScalarModeToUsePointData(); glyph.SetColorModeToDirectScalars(); glyph.SetScalarVisibility(True)
+        actor=vtkActor(); actor.SetMapper(glyph); actor.GetProperty().SetSpecular(0.45); actor.GetProperty().SetSpecularPower(28); actor.GetProperty().SetAmbient(0.18); actor.GetProperty().SetDiffuse(0.82); self.renderer.AddActor(actor)
+        if frame.cell is not None:
+            frac=np.array([[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]],float)
+            corners=frame.cell.fractional_to_cartesian(frac); bounds=[corners[:,0].min(),corners[:,0].max(),corners[:,1].min(),corners[:,1].max(),corners[:,2].min(),corners[:,2].max()]
+            cube=vtkCubeAxesActor(); cube.SetBounds(bounds); cube.SetCamera(self.renderer.GetActiveCamera()); cube.SetFlyModeToStaticEdges(); self.renderer.AddActor(cube)
+        if reset_camera:
+            self.renderer.ResetCamera()
+        else:
+            camera.SetPosition(old_position); camera.SetFocalPoint(old_focal); camera.SetViewUp(old_up); self.renderer.ResetCameraClippingRange()
+        self.vtk_widget.GetRenderWindow().Render()
+
+    def _change_frame(self,value):
+        self.frame_index=value; frame=self.frames[value]
+        types=frame.types if frame.types is not None else np.ones(frame.particle_count,dtype=int)
+        for typ in np.unique(types): self.type_settings.setdefault(int(typ),{"color":PALETTE[len(self.type_settings)%len(PALETTE)],"radius":0.5,"visible":True})
+        self._build_type_controls(); self._build_scene()
+
+    def _apply_camera(self):
+        camera=self.renderer.GetActiveCamera(); p=[s.value() for s in self.camera_spins]
+        camera.SetPosition(*p); camera.SetViewUp(0,0,1); self.renderer.ResetCameraClippingRange(); self.vtk_widget.GetRenderWindow().Render()
+
+    def _sync_camera_controls(self):
+        for spin,value in zip(self.camera_spins,self.renderer.GetActiveCamera().GetPosition()): spin.setValue(value)
+
+    def _reset_camera(self):
+        self.renderer.ResetCamera(); self._sync_camera_controls(); self.vtk_widget.GetRenderWindow().Render()
+
+def run_viewer(frames, filename):
+    app=QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
+    window=ViewerWindow(frames,filename); window.show(); return app.exec()
