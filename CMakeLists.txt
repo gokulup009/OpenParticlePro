@@ -1,11 +1,16 @@
 cmake_minimum_required(VERSION 3.20)
-project(OpenParticlePro VERSION 0.1.0 LANGUAGES CXX)
+project(OpenParticlePro VERSION 0.2.0 LANGUAGES CXX)
 option(OPP_BUILD_TESTS "Build unit tests" ON)
-option(OPP_ENABLE_WARNINGS "Enable strict warnings" ON)
+option(OPP_ENABLE_WARNINGS "Enable strict compiler warnings" ON)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
-add_library(opp_core src/simulation_cell.cpp src/xyz_reader.cpp src/lammps_dump_reader.cpp)
+add_library(opp_core
+    src/simulation_cell.cpp
+    src/xyz_reader.cpp
+    src/lammps_dump_reader.cpp
+    src/lammps_dump_trajectory.cpp
+)
 target_include_directories(opp_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_features(opp_core PUBLIC cxx_std_20)
 if(OPP_ENABLE_WARNINGS)
