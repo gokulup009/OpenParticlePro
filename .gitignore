@@ -1,0 +1,13 @@
+/build/
+/cmake-build-*/
+.cache/
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+*.user
+.DS_Store
+.idea/
+.vscode/
