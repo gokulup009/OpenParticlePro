@@ -24,16 +24,16 @@
 | F014 | Grids, meshes, lines | v0.2 | Not started | Voxel grids, triangle/surface meshes, trajectory and dislocation lines. |
 | F015 | Python script source [Pro] | v0.2 | Not started | Generate a model from a user script; user-code trust boundary required. |
 | F016 | LAMMPS script source [Pro] | v0.2 | Not started | Run LAMMPS input and display resulting configurations; external executable integration. |
-| F017 | Select type | v0.3 | Not started | Select by particle or bond type. |
+| F017 | Select type | v0.3 | Partial | Headless SelectType modifier selects particle types. Bond-type selection and GUI controls are not implemented. |
 | F018 | Expression selection | v0.3 | Not started | Safe property expressions; no unrestricted eval. |
 | F019 | Manual selection | v0.3 | Not started | Mouse picking, box and lasso selection. |
 | F020 | Expand selection | v0.3 | Not started | Grow by cutoff, nearest neighbours or bonds, with iterations. |
-| F021 | Invert selection | v0.3 | Not started | Invert current selection. |
-| F022 | Clear selection | v0.3 | Not started | Reset selection. |
+| F021 | Invert selection | v0.3 | Partial | Headless boolean selection-mask inversion. |
+| F022 | Clear selection | v0.3 | Partial | Headless selection-mask clearing. |
 | F023 | Find overlapping particles | v0.3 | Not started | Select particles closer than a threshold. |
-| F024 | Slice | v0.3 | Not started | Plane/slab cut; select or delete. |
-| F025 | Delete selected | v0.3 | Not started | Remove selected elements and repair/update topology. |
-| F026 | Hide selected | v0.3 | Not started | Hide without deleting source data. |
+| F024 | Slice | v0.3 | Partial | Cartesian plane half-space/slab selection or deletion; no periodic minimum-image treatment or GUI editor. |
+| F025 | Delete selected | v0.3 | Partial | Filters particle arrays and per-particle properties consistently; topology is not yet modelled. |
+| F026 | Hide selected | v0.3 | Partial | Adds/updates a Visible property; renderer does not yet consume it. |
 | F027 | Affine transformation | v0.3 | Not started | Translate, rotate, scale and shear particles and/or cell. |
 | F028 | Center of mass correction | v0.3 | Not started | Remove centre-of-mass drift. |
 | F029 | Combine datasets | v0.3 | Not started | Merge particles and bonds from another file. |
@@ -46,9 +46,9 @@
 | F036 | Replicate | v0.3 | Not started | Display periodic images. |
 | F037 | Smooth trajectory | v0.3 | Not started | Sliding-window average and interpolated subframes. |
 | F038 | Unwrap trajectories | v0.3 | Not started | Continuous paths across periodic boundaries. |
-| F039 | Wrap at periodic boundaries | v0.3 | Not started | Fold particles into the primary cell. |
+| F039 | Wrap at periodic boundaries | v0.3 | Partial | Wraps periodic fractional axes, including triclinic cells; non-periodic axes are unchanged. |
 | F040 | Python script modifier [Pro] | v0.3 | Not started | User-written modifiers with automatically generated GUI controls; sandbox/trust design required. |
-| F041 | Color coding | v0.3 | Not started | Map a property to a colour map with range controls. |
+| F041 | Color coding | v0.3 | Partial | Normalizes a scalar property to ColorValue in [0,1]; no colour-map renderer or range UI. |
 | F042 | Assign color | v0.3 | Not started | Assign colour to current selection. |
 | F043 | Color by type [Pro] | v0.3 | Not started | Colour by any discrete typed property. |
 | F044 | Ambient occlusion | v0.3 | Not started | Shade particles by local occlusion; backend/performance evaluation required. |
@@ -165,3 +165,8 @@ These statuses describe the current v0.1 branch implementation and must not be i
 - **Partial:** Cross-cutting lazy loading — particle arrays are not retained for every frame by the indexed viewer source. Index construction is synchronous; the offset table is proportional to frame count, and no background indexing, cancellation, progress reporting or bounded frame cache is implemented.
 
 The viewer playback interval is currently fixed at 100 ms (10 frames/s). Playback stops at the final frame; it does not loop. These are deliberate v0.2 limits, not claims of full animation support.
+
+
+## v0.3 implementation update (branch `v0.3`)
+
+The headless pipeline currently implements a tested subset of the v0.3 catalogue: F017, F021, F022, F024–F026, F039 and F041 are **Partial**. The remaining v0.3 features remain **Not started**. No item is marked Done because the GUI editor, full property/type workflows and other acceptance criteria are not complete.
