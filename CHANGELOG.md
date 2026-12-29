@@ -1,5 +1,19 @@
 # Changelog
 
+## Python application track [0.2.0] - 2026-12-29
+
+### Added
+- Indexed on-demand frame access for multi-frame LAMMPS text and XYZ trajectories; the index stores frame offsets rather than particle arrays.
+- Viewer frame navigation with Play/Pause controls at 10 frames per second.
+- Regression tests for indexed random access, frame bounds and truncated XYZ input.
+
+### Limitations
+- Indexing is synchronous; no background indexing, cancellation or progress reporting.
+- The offset index grows with frame count; no disk-backed index or bounded frame cache yet.
+- Playback stops at the last frame and has no speed selector or looping.
+- Numbered-file sequence detection and automatic format detection are not implemented.
+- GUI runtime remains untested here because PySide6 is unavailable.
+
 ## Python application track [0.1.0] - 2026-12-29
 
 ### Added
