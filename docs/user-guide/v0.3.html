@@ -7,7 +7,7 @@
 <h1>v0.3: Non-destructive modifier pipeline</h1>
 <p>This release adds a headless Python pipeline. Each modifier returns a new <code>ParticleFrame</code>; the input frame remains unchanged.</p>
 <h2>Quick start</h2>
-<pre><code>from openparticlepro.io import LammpsDumpReader
+<pre><code>from openparticlepro.io import LammpsDumpReader\n\nframe = next(iter(LammpsDumpReader("run.dump")))
 from openparticlepro.pipeline import Pipeline, SelectType, Slice, DeleteSelected, WrapPeriodic
 
 frame = LammpsDumpReader("run.dump").read_frame()
