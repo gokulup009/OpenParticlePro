@@ -152,13 +152,13 @@ class ViewerWindow(QtWidgets.QMainWindow):
                 source.SetXLength(1.0); source.SetYLength(1.0); source.SetZLength(1.0)
             elif shape=="Cylinder":
                 source=vtkCylinderSource()
-                source.SetRadius(0.5); source.SetHeight(1.0); source.SetResolution(16)
+                source.SetRadius(0.5); source.SetHeight(1.0); source.SetResolution(48)
                 source.CappingOn()
             else:
                 source=vtkSphereSource()
                 source.SetRadius(1.0)
-                source.SetThetaResolution(12)
-                source.SetPhiResolution(10)
+                source.SetThetaResolution(48)
+                source.SetPhiResolution(32)
                 if shape=="Ellipsoid":
                     transform=vtkTransform()
                     transform.Scale(1.35,0.8,0.8)
@@ -181,7 +181,8 @@ class ViewerWindow(QtWidgets.QMainWindow):
             glyph.SetScalarVisibility(True)
             actor=vtkActor()
             actor.SetMapper(glyph)
-            actor.GetProperty().SetSpecular(0.35)
+            actor.GetProperty().SetInterpolationToPhong()
+            actor.GetProperty().SetSpecular(0.25)
             actor.GetProperty().SetSpecularPower(20)
             actor.GetProperty().SetAmbient(0.2)
             actor.GetProperty().SetDiffuse(0.8)
