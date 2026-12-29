@@ -20,6 +20,7 @@ from vtkmodules.vtkCommonCore import vtkPoints, vtkUnsignedCharArray, vtkFloatAr
 from vtkmodules.vtkCommonDataModel import vtkPolyData
 from vtkmodules.vtkFiltersSources import vtkSphereSource
 from vtkmodules.vtkRenderingCore import vtkActor, vtkRenderer, vtkGlyph3DMapper
+from vtkmodules.vtkInteractionStyle import vtkInteractorStyleTrackballCamera
 from vtkmodules.vtkRenderingAnnotation import vtkCubeAxesActor
 from vtkmodules.qt.QVTKRenderWindowInteractor import QVTKRenderWindowInteractor
 from vtkmodules.util.numpy_support import numpy_to_vtk
@@ -40,7 +41,21 @@ class ViewerWindow(QtWidgets.QMainWindow):
         self.renderer=vtkRenderer(); self.renderer.SetBackground(0.075,0.085,0.11)
         self.vtk_widget.GetRenderWindow().AddRenderer(self.renderer)
         self.interactor=self.vtk_widget.GetRenderWindow().GetInteractor()
-        side.addWidget(QtWidgets.QLabel("Trajectory frame")); self.frame_spin=QtWidgets.QSpinBox(); self.frame_spin.setRange(0,trajectory.frame_count-1); self.frame_spin.valueChanged.connect(self._change_frame); side.addWidget(self.frame_spin)
+        self.interactor.SetInteractorStyle(vtkInteractorStyleTrackballCamera())
+        self.vtk_widget.setFocusPolicy(QtCore.Qt.FocusPolicy.StrongFocus)
+        side.addWidget(QtWidgets.QLabel("Trajectory frame"))
+        self.frame_spin=QtWidgets.QSpinBox()
+        self.frame_spin.setRange(0,trajectory.frame_count-1)
+        self.frame_spin.valueChanged.connect(self._change_frame)
+        side.addWidget(self.frame_spin)
+        self.frame_slider=QtWidgets.QSlider(QtCore.Qt.Orientation.Horizontal)
+        self.frame_slider.setRange(0,trajectory.frame_count-1)
+        self.frame_slider.setSingleStep(1)
+        self.frame_slider.setPageStep(max(1,trajectory.frame_count//100))
+        self.frame_slider.setTickPosition(QtWidgets.QSlider.TickPosition.NoTicks)
+        self.frame_slider.valueChanged.connect(self.frame_spin.setValue)
+        self.frame_spin.valueChanged.connect(self.frame_slider.setValue)
+        side.addWidget(self.frame_slider)
         playback=QtWidgets.QHBoxLayout(); self.play_button=QtWidgets.QPushButton('Play'); self.play_button.clicked.connect(self._toggle_play); playback.addWidget(self.play_button); self.pause_button=QtWidgets.QPushButton('Pause'); self.pause_button.clicked.connect(self._pause); playback.addWidget(self.pause_button); side.addLayout(playback)
         self.play_timer=QtCore.QTimer(self); self.play_timer.setInterval(100); self.play_timer.timeout.connect(self._advance_frame)
         self.frame_status=QtWidgets.QLabel(f'Frame 1 / {trajectory.frame_count}'); side.addWidget(self.frame_status)
