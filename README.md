@@ -4,6 +4,10 @@ Independent C++ scientific visualization software for particle-based simulations
 
 **Current version: 0.2.1 — early development.** This is not yet equivalent to OVITO Pro; the capability roadmap describes the target, not completed parity.
 
+## Python application track — v0.1
+
+A Python 3.11 / PySide6 / VTK implementation is being developed in [`python/`](python/). The v0.1 branch adds multi-frame LAMMPS text and XYZ readers, a headless inspection CLI, and an optional sphere-glyph desktop viewport. See the [HTML documentation](docs/index.html) and [Python README](python/README.md). This track is kept alongside the earlier C++ prototype; the root C++ project is not overwritten.
+
 ## v0.2.1
 - Fixes LAMMPS `ITEM: ATOMS` header tokenization discovered by the CI regression test.
 
