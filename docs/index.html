@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="OpenParticlePro user and developer documentation.">
+  <title>OpenParticlePro Documentation</title>
+  <style>
+    :root { color-scheme: light dark; --bg:#101820; --panel:#192631; --text:#eaf1f5; --muted:#aabac5; --accent:#75c7bd; --line:#344652; }
+    * { box-sizing:border-box; }
+    body { margin:0; font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--text); }
+    header { padding:3rem max(1.25rem,calc((100% - 1050px)/2)); border-bottom:1px solid var(--line); background:linear-gradient(135deg,#142633,#203c48); }
+    header p { max-width:760px; color:var(--muted); }
+    main { max-width:1050px; margin:auto; padding:2rem 1.25rem 4rem; }
+    nav { display:flex; flex-wrap:wrap; gap:.65rem 1.2rem; margin:1.2rem 0 0; }
+    a { color:var(--accent); }
+    section { padding:1.4rem 1.5rem; margin:1rem 0; border:1px solid var(--line); border-radius:12px; background:var(--panel); }
+    h1 { margin:0; font-size:clamp(2rem,5vw,3.4rem); line-height:1.1; }
+    h2 { margin-top:0; }
+    .tag { display:inline-block; border:1px solid var(--line); border-radius:999px; padding:.1rem .65rem; color:var(--muted); font-size:.85rem; }
+    .note { color:var(--muted); }
+    code { padding:.12rem .35rem; border-radius:4px; background:#0b141a; }
+    footer { max-width:1050px; margin:auto; padding:0 1.25rem 2rem; color:var(--muted); font-size:.9rem; }
+  </style>
+</head>
+<body>
+<header>
+  <span class="tag">Project documentation</span>
+  <h1>OpenParticlePro</h1>
+  <p>A lightweight, efficient and extensible environment for visualizing particle simulations and carrying out reproducible scientific analysis.</p>
+  <nav aria-label="Documentation sections">
+    <a href="#getting-started">Getting started</a>
+    <a href="#capabilities">Capabilities</a>
+    <a href="#workflow">Workflow</a>
+    <a href="#development">Development</a>
+    <a href="#releases">Releases</a>
+  </nav>
+</header>
+<main>
+  <section id="status">
+    <h2>Project status</h2>
+    <p>OpenParticlePro is under development. This site is the documentation home and will grow alongside the application. Features listed as planned are not yet implemented; release notes will identify what is actually available and tested.</p>
+  </section>
+  <section id="getting-started">
+    <h2>Getting started</h2>
+    <p class="note">Installation instructions and downloadable builds will be added after a tested application release is available.</p>
+    <p>The initial target is Linux, with Windows support planned. The long-term goal is an installable application that can be used on ordinary laptops as well as research workstations.</p>
+  </section>
+  <section id="capabilities">
+    <h2>Planned capabilities</h2>
+    <ul>
+      <li><strong>Trajectory input:</strong> LAMMPS dump and XYZ, including multi-frame trajectories and particle properties.</li>
+      <li><strong>3D viewport:</strong> interactive camera rotation, zoom and pan; numeric camera controls; perspective and orthographic views.</li>
+      <li><strong>Particle appearance:</strong> particle shapes, per-particle and per-type colours and radii, RGB/hex colour input, gradients, opacity and lighting.</li>
+      <li><strong>Inspection and selection:</strong> select particles, filter by properties, inspect particle IDs and values, and show or hide particle types.</li>
+      <li><strong>Modifier pipeline:</strong> editable, ordered and reproducible processing steps.</li>
+      <li><strong>Scientific analysis:</strong> coordination, radial distribution, clustering, structure and domain-growth analyses, with definitions and validation tests.</li>
+      <li><strong>Automation:</strong> scripting, batch processing, export and saved analysis sessions.</li>
+    </ul>
+    <p class="note">This is a target scope, not a claim that these features are currently implemented.</p>
+  </section>
+  <section id="workflow">
+    <h2>Typical research workflow</h2>
+    <ol>
+      <li>Open a particle trajectory or configuration.</li>
+      <li>Inspect the simulation cell, particle types and available properties.</li>
+      <li>Configure the viewport and particle appearance.</li>
+      <li>Apply and inspect modifiers in a documented order.</li>
+      <li>Run analysis and export figures or numerical results.</li>
+      <li>Save the session so the workflow can be reproduced.</li>
+    </ol>
+  </section>
+  <section id="development">
+    <h2>Design principles</h2>
+    <ul>
+      <li><strong>Functionality without artificial limits:</strong> avoid removing useful scientific options merely to reduce resource use.</li>
+      <li><strong>Efficient implementation:</strong> use lazy trajectory loading, caching, compact data structures, GPU instancing and parallel algorithms where they are appropriate.</li>
+      <li><strong>Scientific correctness:</strong> document assumptions, boundary conditions, units and normalization; test calculations against known cases.</li>
+      <li><strong>Honest status:</strong> distinguish implemented, tested, experimental and planned features.</li>
+      <li><strong>Independent implementation:</strong> build original code and interface assets; do not copy proprietary source, branding or protected materials from other software.</li>
+    </ul>
+  </section>
+  <section id="releases">
+    <h2>Release roadmap</h2>
+    <ul>
+      <li><strong>v0.1:</strong> application foundation, trajectory readers and a working 3D viewport.</li>
+      <li><strong>v0.2:</strong> viewport appearance and camera controls.</li>
+      <li><strong>v0.3:</strong> timeline, playback and efficient frame access.</li>
+      <li><strong>v0.4:</strong> selection, inspection and modifiers.</li>
+      <li><strong>v0.5:</strong> validated scientific analysis tools.</li>
+      <li><strong>v0.6:</strong> export, scripting and session management.</li>
+      <li><strong>v1.0:</strong> stabilization, performance benchmarks, packaging and complete user documentation.</li>
+    </ul>
+    <p class="note">The roadmap may be refined as implementation and benchmarks reveal practical requirements.</p>
+  </section>
+</main>
+<footer>OpenParticlePro documentation · Work in progress · Documentation and application are developed together.</footer>
+</body>
+</html>
