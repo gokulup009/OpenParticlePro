@@ -2,15 +2,18 @@
 
 Independent C++ scientific visualization software for particle-based simulations.
 
-**Current version: 0.2.0 — early development.** The project is not yet equivalent to OVITO Pro. Our goal is to build a comparable independent workflow through tested, incremental releases.
+**Current version: 0.2.1 — early development.** This is not yet equivalent to OVITO Pro; the capability roadmap describes the target, not completed parity.
 
-## v0.2.0: indexed LAMMPS trajectories
-- Builds a lightweight index of frame byte offsets.
-- Reads a selected frame on demand; does not retain the full trajectory in memory.
-- CLI supports selecting a LAMMPS frame by zero-based index.
-- Adds a multi-frame random-access regression test.
+## v0.2.1
+- Fixes LAMMPS `ITEM: ATOMS` header tokenization discovered by the CI regression test.
 
-The index is currently built synchronously. Background indexing, cancellation, progress reporting, streaming XYZ and full LAMMPS format coverage remain future work.
+## v0.2.0
+- Builds a lightweight index of LAMMPS frame byte offsets.
+- Reads a selected frame on demand without retaining the complete trajectory in memory.
+- CLI supports zero-based LAMMPS frame selection.
+- Includes multi-frame random-access and bounds tests.
+
+Index construction is synchronous for now. Background indexing, cancellation, progress reporting, streaming XYZ and full LAMMPS format coverage remain future work.
 
 ## Build
 
@@ -30,8 +33,6 @@ ctest --test-dir build --output-on-failure
 ./build/opp-inspect xyz frame.xyz
 ```
 
-Frame indices are zero-based. The XYZ reader currently reads only its first frame.
+Frame indices are zero-based. XYZ currently reads only its first frame.
 
-## Roadmap
-
-See [docs/ROADMAP.md](docs/ROADMAP.md) for the capability targets and [CHANGELOG.md](CHANGELOG.md) for version history.
+See [docs/ROADMAP.md](docs/ROADMAP.md) and [CHANGELOG.md](CHANGELOG.md).
