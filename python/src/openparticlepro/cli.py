@@ -1,7 +1,7 @@
 from __future__ import annotations
 import argparse
 from pathlib import Path
-from openparticlepro.io import LammpsDumpReader, XYZReader
+from openparticlepro.io import LammpsDumpReader, XYZReader, IndexedTrajectory
 
 def main(argv=None):
     parser=argparse.ArgumentParser(prog="opp",description="OpenParticlePro trajectory tools")
@@ -20,6 +20,7 @@ def main(argv=None):
             if f.cell is not None: print(f"  origin={f.cell.origin.tolist()}\n  cell_vectors={f.cell.matrix.tolist()}\n  periodic={f.cell.periodic}")
         return 0
     from openparticlepro.gui.app import run_viewer
-    return run_viewer(reader.read_all(),str(args.file))
+    trajectory=IndexedTrajectory(args.file,args.format)
+    return run_viewer(trajectory,str(args.file))
 
 if __name__=="__main__": raise SystemExit(main())
