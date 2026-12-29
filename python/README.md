@@ -88,3 +88,11 @@ The initial scene is rendered after the top-level Qt window is shown. If the
 viewport is still blank, run `QT_QPA_PLATFORM=xcb opp view ...` and report
 the terminal output together with the VTK and Qt versions. The GUI has one
 control panel; multiple visible panels may indicate multiple viewer processes.
+
+
+## Per-type particle display shapes
+
+The desktop viewer lets each particle type independently choose a display shape:
+Sphere, Cube, Cylinder or Ellipsoid. Shape selection is a visual setting only;
+it does not modify particle coordinates, physical model, or trajectory data.
+Each type retains its own colour, visibility and radius controls.
