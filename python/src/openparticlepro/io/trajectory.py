@@ -59,7 +59,6 @@ class IndexedTrajectory:
             if not line or not line.startswith(prefix):
                 raise ValueError(f"Malformed LAMMPS frame: expected {prefix}")
             return line
-        expect("ITEM: TIMESTEP")
         if not stream.readline(): raise ValueError("Truncated LAMMPS timestep")
         expect("ITEM: NUMBER OF ATOMS")
         count_line = stream.readline()
