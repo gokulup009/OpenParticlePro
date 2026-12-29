@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenParticlePro v0.3 — Modifier pipeline</title>
+<link rel="stylesheet" href="../style.css">
+<body><main>
+<p><a href="../index.html">Documentation home</a></p>
+<h1>v0.3: Non-destructive modifier pipeline</h1>
+<p>This release adds a headless Python pipeline. Each modifier returns a new <code>ParticleFrame</code>; the input frame remains unchanged.</p>
+<h2>Quick start</h2>
+<pre><code>from openparticlepro.io import LammpsDumpReader\n\nframe = next(iter(LammpsDumpReader("run.dump")))
+from openparticlepro.pipeline import Pipeline, SelectType, Slice, DeleteSelected, WrapPeriodic
+
+frame = LammpsDumpReader("run.dump").read_frame()
+pipeline = Pipeline([
+    SelectType([2]),
+    Slice(origin=(50, 0, 0), normal=(1, 0, 0), thickness=10),
+    DeleteSelected(),
+    WrapPeriodic(),
+])
+result = pipeline.evaluate(frame)</code></pre>
+<h2>Included modifiers</h2>
+<ul>
+<li><code>SelectType(types)</code> creates a boolean <code>Selection</code> property.</li>
+<li><code>InvertSelection()</code> and <code>ClearSelection()</code> update that mask.</li>
+<li><code>Slice(origin, normal, thickness=0, keep="positive", action="select")</code> selects a half-space or centred slab; <code>action="delete"</code> removes the matching region.</li>
+<li><code>DeleteSelected()</code> filters positions, IDs, types and all particle properties consistently.</li>
+<li><code>HideSelected()</code> adds/updates a boolean <code>Visible</code> property without deleting particles.</li>
+<li><code>WrapPeriodic()</code> wraps only periodic fractional cell axes and supports triclinic cells.</li>
+<li><code>ColorByProperty(name, minimum=None, maximum=None)</code> writes a normalized scalar <code>ColorValue</code> in [0, 1]. It does not yet generate a rendered colour map.</li>
+</ul>
+<h2>Limitations</h2>
+<p>This is the core API, not a complete interactive pipeline editor. Expression and manual selection, selection growth, transforms, property computation/editing, replication, trajectory unwrapping, custom scripts, type editing and viewport colour-map UI are not included. Modifier evaluation is synchronous and has no cache or GUI integration. Slice uses Cartesian plane distances and does not apply minimum-image distances across periodic boundaries.</p>
+<h2>Validation</h2>
+<p>Tests cover modifier ordering, source immutability, particle-array consistency after deletion, plane/slab selection, triclinic wrapping and non-periodic axes. See the v0.3 pull request for the CI result.</p>
+</main></body></html>

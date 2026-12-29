@@ -1,4 +1,4 @@
-# OpenParticlePro Python application — v0.2
+# OpenParticlePro Python application — v0.3
 
 This is the new Python 3.11 application track. The existing C++ prototype at the repository root is retained unchanged.
 
@@ -10,7 +10,23 @@ This is the new Python 3.11 application track. The existing C++ prototype at the
 - Optional PySide6 + VTK desktop viewport with sphere glyphs, type colours, type radii, simulation box, mouse camera controls and numerical camera positioning.
 - Headless command-line inspection.
 
-Binary LAMMPS dumps, gzip streaming, arbitrary extxyz schema variants, non-spherical glyphs and the modifier pipeline are not part of this release. v0.2 adds indexed on-demand frame access and basic playback for multi-frame files.
+Binary LAMMPS dumps, gzip streaming, arbitrary extxyz schema variants, non-spherical glyphs  v0.2 adds indexed on-demand frame access and basic playback. v0.3 adds a headless modifier pipeline.
+
+## v0.3 modifier pipeline
+
+```python
+from openparticlepro.pipeline import Pipeline, SelectType, Slice, DeleteSelected, WrapPeriodic
+
+pipeline = Pipeline([
+    SelectType([2]),
+    Slice(origin=(50, 0, 0), normal=(1, 0, 0), thickness=10),
+    DeleteSelected(),
+    WrapPeriodic(),
+])
+result = pipeline.evaluate(frame)
+```
+
+See [the v0.3 modifier guide](../docs/user-guide/v0.3.html). The pipeline is synchronous and headless; it does not yet provide a GUI editor or the complete v0.3 feature catalogue.
 
 ## Install on Linux without root
 
