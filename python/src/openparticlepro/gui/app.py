@@ -291,9 +291,9 @@ class ViewerWindow(QtWidgets.QMainWindow):
     def _reset_camera(self):
         self.renderer.ResetCamera(); self._sync_camera_controls(); self.vtk_widget.GetRenderWindow().Render()
 
-def run_viewer(trajectory, filename):
+def run_viewer(trajectory, filename, topology=None):
     app=QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
-    window=ViewerWindow(trajectory,filename)
+    window=ViewerWindow(trajectory,filename,topology)
     window.show()
     QtCore.QTimer.singleShot(0, window._render_initial_scene)
     return app.exec()
