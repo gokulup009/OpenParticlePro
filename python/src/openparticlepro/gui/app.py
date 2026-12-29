@@ -1,6 +1,20 @@
 from __future__ import annotations
+import os
 import sys
 import numpy as np
+
+# VTK's Qt render-window integration currently works through XWayland on
+# Linux desktops where Qt otherwise selects its native Wayland plugin.
+# Respect an explicit user choice; only select xcb as the Wayland default.
+if (sys.platform.startswith("linux") and
+        os.environ.get("XDG_SESSION_TYPE") == "wayland" and
+        os.environ.get("DISPLAY") and
+        "QT_QPA_PLATFORM" not in os.environ):
+    os.environ["QT_QPA_PLATFORM"] = "xcb"
+
+# Register VTK's OpenGL factory before constructing any render window.
+import vtkmodules.vtkRenderingOpenGL2  # noqa: F401
+
 from PySide6 import QtGui, QtWidgets, QtCore
 from vtkmodules.vtkCommonCore import vtkPoints, vtkUnsignedCharArray, vtkFloatArray
 from vtkmodules.vtkCommonDataModel import vtkPolyData
@@ -19,7 +33,7 @@ class ViewerWindow(QtWidgets.QMainWindow):
         first=self.current_frame
         types=first.types if first.types is not None else np.ones(first.particle_count,dtype=int)
         self.type_settings={int(t):{"color":PALETTE[i%len(PALETTE)],"radius":0.5,"visible":True} for i,t in enumerate(sorted(np.unique(types).tolist()))}
-        self.setWindowTitle(f"OpenParticlePro 0.1 — {filename}"); self.resize(1280,820)
+        self.setWindowTitle(f"OpenParticlePro 0.3 — {filename}"); self.resize(1280,820)
         central=QtWidgets.QWidget(); self.setCentralWidget(central); layout=QtWidgets.QHBoxLayout(central)
         self.vtk_widget=QVTKRenderWindowInteractor(central); layout.addWidget(self.vtk_widget,1)
         panel=QtWidgets.QWidget(); panel.setMinimumWidth(285); side=QtWidgets.QVBoxLayout(panel); layout.addWidget(panel)
@@ -38,7 +52,10 @@ class ViewerWindow(QtWidgets.QMainWindow):
         button=QtWidgets.QPushButton("Apply camera position"); button.clicked.connect(self._apply_camera); side.addWidget(button)
         reset=QtWidgets.QPushButton("Reset camera"); reset.clicked.connect(self._reset_camera); side.addWidget(reset)
         side.addWidget(QtWidgets.QLabel("Mouse: left-drag rotate · wheel zoom · middle/right-drag pan")); side.addStretch(1)
-        self._build_scene(reset_camera=True); self.interactor.Initialize(); self._sync_camera_controls()
+        # Initialise the interactor before creating/rendering the first scene.
+        self.interactor.Initialize()
+        self._build_scene(reset_camera=True, render=False)
+        self._sync_camera_controls()
 
     def _build_type_controls(self):
         while self.type_layout.count():
@@ -62,7 +79,7 @@ class ViewerWindow(QtWidgets.QMainWindow):
     def _set_visible(self,typ,value):
         self.type_settings[typ]['visible']=bool(value); self._build_scene()
 
-    def _build_scene(self,reset_camera=False):
+    def _build_scene(self,reset_camera=False,render=True):
         camera=self.renderer.GetActiveCamera(); old_position=camera.GetPosition(); old_focal=camera.GetFocalPoint(); old_up=camera.GetViewUp()
         self.renderer.RemoveAllViewProps(); frame=self.current_frame
         types=frame.types if frame.types is not None else np.ones(frame.particle_count,dtype=int)
@@ -94,6 +111,12 @@ class ViewerWindow(QtWidgets.QMainWindow):
             self.renderer.ResetCamera()
         else:
             camera.SetPosition(old_position); camera.SetFocalPoint(old_focal); camera.SetViewUp(old_up); self.renderer.ResetCameraClippingRange()
+        if render:
+            self.vtk_widget.GetRenderWindow().Render()
+
+    def _render_initial_scene(self):
+        # Render only after the top-level Qt window has been shown and its
+        # native child window has a valid platform surface.
         self.vtk_widget.GetRenderWindow().Render()
 
     def _change_frame(self,value):
@@ -128,4 +151,7 @@ class ViewerWindow(QtWidgets.QMainWindow):
 
 def run_viewer(trajectory, filename):
     app=QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
-    window=ViewerWindow(trajectory,filename); window.show(); return app.exec()
+    window=ViewerWindow(trajectory,filename)
+    window.show()
+    QtCore.QTimer.singleShot(0, window._render_initial_scene)
+    return app.exec()
