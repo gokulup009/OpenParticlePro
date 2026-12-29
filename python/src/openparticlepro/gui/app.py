@@ -18,7 +18,9 @@ import vtkmodules.vtkRenderingOpenGL2  # noqa: F401
 from PySide6 import QtGui, QtWidgets, QtCore
 from vtkmodules.vtkCommonCore import vtkPoints, vtkUnsignedCharArray, vtkFloatArray
 from vtkmodules.vtkCommonDataModel import vtkPolyData
-from vtkmodules.vtkFiltersSources import vtkSphereSource
+from vtkmodules.vtkFiltersSources import vtkSphereSource, vtkCubeSource, vtkCylinderSource
+from vtkmodules.vtkCommonTransforms import vtkTransform
+from vtkmodules.vtkFiltersGeneral import vtkTransformPolyDataFilter
 from vtkmodules.vtkRenderingCore import vtkActor, vtkRenderer, vtkGlyph3DMapper
 from vtkmodules.vtkInteractionStyle import vtkInteractorStyleTrackballCamera
 from vtkmodules.vtkRenderingAnnotation import vtkCubeAxesActor
@@ -33,7 +35,7 @@ class ViewerWindow(QtWidgets.QMainWindow):
         super().__init__(); self.trajectory=trajectory; self.frame_index=0; self.current_frame=trajectory.read_frame(0); self.filename=filename
         first=self.current_frame
         types=first.types if first.types is not None else np.ones(first.particle_count,dtype=int)
-        self.type_settings={int(t):{"color":PALETTE[i%len(PALETTE)],"radius":0.5,"visible":True} for i,t in enumerate(sorted(np.unique(types).tolist()))}
+        self.type_settings={int(t):{"color":PALETTE[i%len(PALETTE)],"radius":0.5,"visible":True,"shape":"Sphere"} for i,t in enumerate(sorted(np.unique(types).tolist()))}
         self.setWindowTitle(f"OpenParticlePro 0.3 — {filename}"); self.resize(1280,820)
         central=QtWidgets.QWidget(); self.setCentralWidget(central); layout=QtWidgets.QHBoxLayout(central)
         self.vtk_widget=QVTKRenderWindowInteractor(central); layout.addWidget(self.vtk_widget,1)
@@ -81,6 +83,11 @@ class ViewerWindow(QtWidgets.QMainWindow):
             color=QtWidgets.QPushButton("Colour"); color.setStyleSheet(f"background-color: rgb{tuple(settings['color'])};"); color.clicked.connect(lambda checked=False,t=typ:self._choose_color(t)); row.addWidget(color)
             radius=QtWidgets.QDoubleSpinBox(); radius.setRange(0.001,1e6); radius.setDecimals(4); radius.setValue(settings['radius']); radius.setPrefix("R "); radius.valueChanged.connect(lambda value,t=typ:self._set_radius(t,value)); row.addWidget(radius)
             visible=QtWidgets.QCheckBox("Show"); visible.setChecked(settings['visible']); visible.toggled.connect(lambda value,t=typ:self._set_visible(t,value)); row.addWidget(visible)
+            shape=QtWidgets.QComboBox()
+            shape.addItems(["Sphere", "Cube", "Cylinder", "Ellipsoid"])
+            shape.setCurrentText(settings.get("shape", "Sphere"))
+            shape.currentTextChanged.connect(lambda value,t=typ:self._set_shape(t,value))
+            row.addWidget(shape)
             self.type_layout.addWidget(group)
 
     def _choose_color(self,typ):
@@ -91,6 +98,10 @@ class ViewerWindow(QtWidgets.QMainWindow):
     def _set_radius(self,typ,value):
         self.type_settings[typ]['radius']=float(value); self._build_scene()
 
+    def _set_shape(self,typ,value):
+        self.type_settings[typ]["shape"]=str(value)
+        self._build_scene()
+
     def _set_visible(self,typ,value):
         self.type_settings[typ]['visible']=bool(value); self._build_scene()
 
@@ -100,24 +111,81 @@ class ViewerWindow(QtWidgets.QMainWindow):
         types=frame.types if frame.types is not None else np.ones(frame.particle_count,dtype=int)
         for typ in np.unique(types):
             self.type_settings.setdefault(int(typ),{"color":PALETTE[len(self.type_settings)%len(PALETTE)],"radius":0.5,"visible":True})
-        keep=np.asarray([self.type_settings[int(t)]["visible"] for t in types],dtype=bool)
-        positions=frame.positions[keep]; shown_types=types[keep]
-        points=vtkPoints(); points.SetData(numpy_to_vtk(np.ascontiguousarray(positions),deep=True)); poly=vtkPolyData(); poly.SetPoints(points)
-        if "radius" in frame.properties:
-            radii=np.asarray(frame.properties["radius"],dtype=float)[keep]
-        else:
-            radii=np.asarray([self.type_settings[int(t)]["radius"] for t in shown_types],dtype=np.float32)
-        if np.any(~np.isfinite(radii)) or np.any(radii<=0): raise ValueError("Particle radii must be finite and positive")
-        radius_array=vtkFloatArray(); radius_array.SetName("particle_radius"); radius_array.SetNumberOfValues(len(radii))
-        for i,value in enumerate(radii): radius_array.SetValue(i,float(value))
-        poly.GetPointData().AddArray(radius_array)
-        colors=np.asarray([self.type_settings[int(t)]["color"] for t in shown_types],dtype=np.uint8).reshape((-1,3))
-        color_array=vtkUnsignedCharArray(); color_array.SetName("particle_rgb"); color_array.SetNumberOfComponents(3); color_array.SetNumberOfTuples(len(colors))
-        for i,c in enumerate(colors): color_array.SetTypedTuple(i,c.tolist())
-        poly.GetPointData().SetScalars(color_array)
-        sphere=vtkSphereSource(); sphere.SetRadius(1.0); sphere.SetThetaResolution(20); sphere.SetPhiResolution(16)
-        glyph=vtkGlyph3DMapper(); glyph.SetInputData(poly); glyph.SetSourceConnection(sphere.GetOutputPort()); glyph.SetScaleArray("particle_radius"); glyph.SetScaleModeToScaleByMagnitude(); glyph.SetScalarModeToUsePointData(); glyph.SetColorModeToDirectScalars(); glyph.SetScalarVisibility(True)
-        actor=vtkActor(); actor.SetMapper(glyph); actor.GetProperty().SetSpecular(0.45); actor.GetProperty().SetSpecularPower(28); actor.GetProperty().SetAmbient(0.18); actor.GetProperty().SetDiffuse(0.82); self.renderer.AddActor(actor)
+        # Build one glyph actor per particle type so each type can use an
+        # independent source shape, colour and radius.
+        for typ in np.unique(types):
+            settings=self.type_settings[int(typ)]
+            if not settings["visible"]:
+                continue
+            mask=(types==typ)
+            positions=frame.positions[mask]
+            if len(positions)==0:
+                continue
+            poly=vtkPolyData()
+            points=vtkPoints()
+            points.SetData(numpy_to_vtk(np.ascontiguousarray(positions),deep=True))
+            poly.SetPoints(points)
+
+            if "radius" in frame.properties:
+                radii=np.asarray(frame.properties["radius"],dtype=float)[mask]
+            else:
+                radii=np.full(len(positions),settings["radius"],dtype=np.float32)
+            if np.any(~np.isfinite(radii)) or np.any(radii<=0):
+                raise ValueError("Particle radii must be finite and positive")
+            radius_array=numpy_to_vtk(np.ascontiguousarray(radii,dtype=np.float32),deep=True)
+            radius_array.SetName("particle_radius")
+            poly.GetPointData().AddArray(radius_array)
+
+            rgb=np.asarray(settings["color"],dtype=np.uint8)
+            colors=np.tile(rgb,(len(positions),1))
+            color_array=vtkUnsignedCharArray()
+            color_array.SetName("particle_rgb")
+            color_array.SetNumberOfComponents(3)
+            color_array.SetNumberOfTuples(len(colors))
+            for i,color in enumerate(colors):
+                color_array.SetTypedTuple(i,color.tolist())
+            poly.GetPointData().SetScalars(color_array)
+
+            shape=settings.get("shape","Sphere")
+            if shape=="Cube":
+                source=vtkCubeSource()
+                source.SetXLength(1.0); source.SetYLength(1.0); source.SetZLength(1.0)
+            elif shape=="Cylinder":
+                source=vtkCylinderSource()
+                source.SetRadius(0.5); source.SetHeight(1.0); source.SetResolution(16)
+                source.CappingOn()
+            else:
+                source=vtkSphereSource()
+                source.SetRadius(1.0)
+                source.SetThetaResolution(12)
+                source.SetPhiResolution(10)
+                if shape=="Ellipsoid":
+                    transform=vtkTransform()
+                    transform.Scale(1.35,0.8,0.8)
+                    transformed=vtkTransformPolyDataFilter()
+                    transformed.SetTransform(transform)
+                    transformed.SetInputConnection(source.GetOutputPort())
+                    source_output=transformed.GetOutputPort()
+                else:
+                    source_output=source.GetOutputPort()
+            if shape in ("Cube","Cylinder"):
+                source_output=source.GetOutputPort()
+
+            glyph=vtkGlyph3DMapper()
+            glyph.SetInputData(poly)
+            glyph.SetSourceConnection(source_output)
+            glyph.SetScaleArray("particle_radius")
+            glyph.SetScaleModeToScaleByMagnitude()
+            glyph.SetScalarModeToUsePointData()
+            glyph.SetColorModeToDirectScalars()
+            glyph.SetScalarVisibility(True)
+            actor=vtkActor()
+            actor.SetMapper(glyph)
+            actor.GetProperty().SetSpecular(0.35)
+            actor.GetProperty().SetSpecularPower(20)
+            actor.GetProperty().SetAmbient(0.2)
+            actor.GetProperty().SetDiffuse(0.8)
+            self.renderer.AddActor(actor)
         if frame.cell is not None:
             frac=np.array([[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]],float)
             corners=frame.cell.fractional_to_cartesian(frac); bounds=[corners[:,0].min(),corners[:,0].max(),corners[:,1].min(),corners[:,1].max(),corners[:,2].min(),corners[:,2].max()]
