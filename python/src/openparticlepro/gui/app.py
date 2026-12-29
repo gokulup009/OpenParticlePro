@@ -17,11 +17,11 @@ import vtkmodules.vtkRenderingOpenGL2  # noqa: F401
 
 from PySide6 import QtGui, QtWidgets, QtCore
 from vtkmodules.vtkCommonCore import vtkPoints, vtkUnsignedCharArray, vtkFloatArray
-from vtkmodules.vtkCommonDataModel import vtkPolyData
+from vtkmodules.vtkCommonDataModel import vtkPolyData, vtkCellArray
 from vtkmodules.vtkFiltersSources import vtkSphereSource, vtkCubeSource, vtkCylinderSource
 from vtkmodules.vtkCommonTransforms import vtkTransform
 from vtkmodules.vtkFiltersGeneral import vtkTransformPolyDataFilter
-from vtkmodules.vtkRenderingCore import vtkActor, vtkRenderer, vtkGlyph3DMapper
+from vtkmodules.vtkRenderingCore import vtkActor, vtkRenderer, vtkGlyph3DMapper, vtkPolyDataMapper
 from vtkmodules.vtkInteractionStyle import vtkInteractorStyleTrackballCamera
 from vtkmodules.vtkRenderingAnnotation import vtkCubeAxesActor
 from vtkmodules.qt.QVTKRenderWindowInteractor import QVTKRenderWindowInteractor
@@ -31,8 +31,8 @@ PALETTE=[(70,150,255),(240,85,85),(90,205,130),(230,185,70),(180,115,230),(70,20
 
 class ViewerWindow(QtWidgets.QMainWindow):
     """v0.1 viewer: sphere glyphs, per-type display controls and numerical camera."""
-    def __init__(self, trajectory, filename):
-        super().__init__(); self.trajectory=trajectory; self.frame_index=0; self.current_frame=trajectory.read_frame(0); self.filename=filename
+    def __init__(self, trajectory, filename, topology=None):
+        super().__init__(); self.topology=topology; self.trajectory=trajectory; self.frame_index=0; self.current_frame=trajectory.read_frame(0); self.filename=filename
         first=self.current_frame
         types=first.types if first.types is not None else np.ones(first.particle_count,dtype=int)
         self.type_settings={int(t):{"color":PALETTE[i%len(PALETTE)],"radius":0.5,"visible":True,"shape":"Sphere"} for i,t in enumerate(sorted(np.unique(types).tolist()))}
@@ -63,6 +63,28 @@ class ViewerWindow(QtWidgets.QMainWindow):
         self.frame_status=QtWidgets.QLabel(f'Frame 1 / {trajectory.frame_count}'); side.addWidget(self.frame_status)
         self.type_group=QtWidgets.QGroupBox("Particle types — display settings"); self.type_layout=QtWidgets.QVBoxLayout(self.type_group); side.addWidget(self.type_group)
         self._build_type_controls()
+        self.bond_actor = None
+        self.bond_checkbox = QtWidgets.QCheckBox("Show bonds")
+        self.bond_checkbox.setChecked(topology is not None)
+        self.bond_checkbox.setEnabled(topology is not None)
+        self.bond_checkbox.toggled.connect(lambda _value: self._build_scene())
+        side.addWidget(self.bond_checkbox)
+        bond_row = QtWidgets.QHBoxLayout()
+        bond_row.addWidget(QtWidgets.QLabel("Atom type"))
+        self.bond_type_spin = QtWidgets.QSpinBox()
+        self.bond_type_spin.setRange(1, 1000000)
+        self.bond_type_spin.setValue(3)
+        self.bond_type_spin.valueChanged.connect(lambda _value: self._build_scene())
+        bond_row.addWidget(self.bond_type_spin)
+        side.addLayout(bond_row)
+        self.bond_filter = QtWidgets.QComboBox()
+        self.bond_filter.addItems(["Both endpoints are selected type", "At least one endpoint is selected type"])
+        self.bond_filter.currentIndexChanged.connect(lambda _value: self._build_scene())
+        self.bond_filter.setEnabled(topology is not None)
+        self.bond_type_spin.setEnabled(topology is not None)
+        side.addWidget(self.bond_filter)
+        if topology is None:
+            side.addWidget(QtWidgets.QLabel("Load a LAMMPS data file with Atoms and Bonds sections to enable bond display."))
         side.addWidget(QtWidgets.QLabel("Camera position (X, Y, Z)")); self.camera_spins=[]
         for axis in "XYZ":
             row=QtWidgets.QHBoxLayout(); row.addWidget(QtWidgets.QLabel(axis)); spin=QtWidgets.QDoubleSpinBox(); spin.setRange(-1e12,1e12); spin.setDecimals(5); spin.setSingleStep(1.0); row.addWidget(spin); side.addLayout(row); self.camera_spins.append(spin)
@@ -187,6 +209,42 @@ class ViewerWindow(QtWidgets.QMainWindow):
             actor.GetProperty().SetAmbient(0.2)
             actor.GetProperty().SetDiffuse(0.8)
             self.renderer.AddActor(actor)
+        # Render topology bonds as line cells, filtering by atom type at endpoints.
+        if self.topology is not None and self.bond_checkbox.isChecked():
+            if frame.particle_ids is None or frame.types is None:
+                raise ValueError("Bond display requires atom IDs and types in the trajectory frame")
+            id_to_index = {int(atom_id): i for i, atom_id in enumerate(frame.particle_ids)}
+            endpoint_indices = []
+            selected_type = self.bond_type_spin.value()
+            for atom_a, atom_b in self.topology.bonds:
+                ia = id_to_index.get(int(atom_a)); ib = id_to_index.get(int(atom_b))
+                if ia is None or ib is None:
+                    continue
+                a_selected = int(types[ia]) == selected_type
+                b_selected = int(types[ib]) == selected_type
+                keep = (a_selected and b_selected) if self.bond_filter.currentIndex() == 0 else (a_selected or b_selected)
+                if keep:
+                    endpoint_indices.append((ia, ib))
+            if endpoint_indices:
+                bond_points = vtkPoints()
+                bond_points.SetData(numpy_to_vtk(np.ascontiguousarray(frame.positions), deep=True))
+                bond_lines = vtkCellArray()
+                for ia, ib in endpoint_indices:
+                    bond_lines.InsertNextCell(2)
+                    bond_lines.InsertCellPoint(int(ia))
+                    bond_lines.InsertCellPoint(int(ib))
+                bond_poly = vtkPolyData()
+                bond_poly.SetPoints(bond_points)
+                bond_poly.SetLines(bond_lines)
+                bond_mapper = vtkPolyDataMapper()
+                bond_mapper.SetInputData(bond_poly)
+                self.bond_actor = vtkActor()
+                self.bond_actor.SetMapper(bond_mapper)
+                self.bond_actor.GetProperty().SetColor(0.85, 0.88, 0.95)
+                self.bond_actor.GetProperty().SetLineWidth(2.0)
+                self.renderer.AddActor(self.bond_actor)
+            else:
+                self.bond_actor = None
         if frame.cell is not None:
             frac=np.array([[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]],float)
             corners=frame.cell.fractional_to_cartesian(frac); bounds=[corners[:,0].min(),corners[:,0].max(),corners[:,1].min(),corners[:,1].max(),corners[:,2].min(),corners[:,2].max()]
@@ -233,9 +291,9 @@ class ViewerWindow(QtWidgets.QMainWindow):
     def _reset_camera(self):
         self.renderer.ResetCamera(); self._sync_camera_controls(); self.vtk_widget.GetRenderWindow().Render()
 
-def run_viewer(trajectory, filename):
+def run_viewer(trajectory, filename, topology=None):
     app=QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
-    window=ViewerWindow(trajectory,filename)
+    window=ViewerWindow(trajectory,filename,topology)
     window.show()
     QtCore.QTimer.singleShot(0, window._render_initial_scene)
     return app.exec()
